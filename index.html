@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>مطعم VERY EASY | المنيو والطلب السريع</title>
+    <!-- استدعاء خط Tajawal من Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <!-- استدعاء مكتبة Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- استدعاء أيقونات Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        tajawal: ['Tajawal', 'sans-serif'],
+                    },
+                    colors: {
+                        brandYellow: '#f5b942',
+                        brandRed: '#e63946',
+                        brandDark: '#1e1e1e',
+                        brandPink: '#d83a7c',
+                        brandCream: '#fff8e7',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        html {
+            scroll-behavior: smooth;
+            font-family: 'Tajawal', sans-serif;
+        }
+        body {
+            background-color: #f5b942;
+            color: #1e1e1e;
+            padding-bottom: 110px;
+        }
+        /* إخفاء شريط التمرير الأفقي في قائمة الأقسام مع إبقاء التمرير فعالاً */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* تمييز البطاقة عند اختيار الصنف */
+        .item-card {
+            transition: all 0.2s ease-in-out;
+        }
+        .item-card.selected {
+            border-color: #d83a7c !important;
+            box-shadow: 0 0 0 3px rgba(216, 58, 124, 0.25), 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+            transform: translateY(-2px);
+        }
+        /* حركة ظهور ناعمة لحقل العنوان */
+        @keyframes fadeInSlide {
+            from {
+                opacity: 0;
+                transform: translateY(-8px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .animate-fade-in {
+            animation: fadeInSlide 0.25s ease-out forwards;
+        }
+        /* تنسيق زر نوع الطلب المختار */
+        .order-type-btn.active {
+            background-color: #d83a7c;
+            color: #ffffff;
+            border-color: #d83a7c;
+            box-shadow: 0 4px 12px rgba(216, 58, 124, 0.35);
+        }
+    </style>
+</head>
+<body class="font-tajawal antialiased min-h-screen">
+
+    <!-- الهيدر الرئيسي -->
+    <header class="bg-brandRed text-white shadow-lg">
+        <div class="max-w-5xl mx-auto px-4 py-6 text-center">
+            <div class="inline-flex items-center justify-center bg-brandYellow text-brandDark font-black text-2xl sm:text-3xl px-6 py-2 rounded-2xl shadow-md mb-2 tracking-wide">
+                <i class="fa-solid fa-burger ml-2 text-brandRed"></i>
+                VERY EASY
+            </div>
+            <p class="text-white/95 text-sm sm:text-base font-medium mt-1">
+                أشهى البرجر والوجبات السريعة • اختر أصنافك وأرسل طلبك مباشرة عبر واتساب
+            </p>
+        </div>
+    </header>
+
+    <!-- شريط التنقل السريع بين الأقسام (ثابت عند التمرير) -->
+    <nav class="sticky top-0 z-40 bg-brandRed border-b-2 border-brandDark/10 shadow-md">
+        <div class="max-w-5xl mx-auto px-3 py-2.5 flex gap-2 overflow-x-auto no-scrollbar items-center" id="quickNav">
+            <!-- يتم توليد الأزرار تلقائياً عبر JavaScript -->
+        </div>
+    </nav>
+
+    <!-- المحتوى الرئيسي -->
+    <main class="max-w-5xl mx-auto px-4 py-6 space-y-8">
+        
+        <!-- حاوية أقسام المنيو -->
+        <div id="menuContainer" class="space-y-8">
+            <!-- يتم توليد الأقسام والأصناف تلقائياً عبر JavaScript -->
+        </div>
+
+        <!-- قسم بيانات العميل -->
+        <section id="customer-info" class="bg-brandCream rounded-3xl shadow-xl border-2 border-brandDark/10 overflow-hidden">
+            <div class="bg-brandRed text-white px-5 py-3.5 flex items-center gap-2.5">
+                <i class="fa-solid fa-user-pen text-xl"></i>
+                <h2 class="text-xl font-extrabold">بيانات العميل وإتمام الطلب</h2>
+            </div>
+
+            <div class="p-5 sm:p-6 space-y-5">
+                <!-- اختيار نوع الطلب (خيارين فقط بدون حجز طاولة) -->
+                <div>
+                    <label class="block text-sm font-bold text-brandDark mb-2.5">
+                        نوع الطلب <span class="text-brandRed">*</span>
+                    </label>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <button type="button" 
+                                id="typePickup" 
+                                onclick="setOrderType('حجز الطلب (استلام من الفرع)')"
+                                class="order-type-btn active w-full py-3.5 px-4 rounded-2xl border-2 border-brandDark/15 bg-white text-brandDark font-bold text-base flex items-center justify-center gap-2.5 transition-all cursor-pointer">
+                            <i class="fa-solid fa-bag-shopping text-lg"></i>
+                            <span>حجز الطلب (استلام من الفرع)</span>
+                        </button>
+                        <button type="button" 
+                                id="typeDelivery" 
+                                onclick="setOrderType('توصيل')"
+                                class="order-type-btn w-full py-3.5 px-4 rounded-2xl border-2 border-brandDark/15 bg-white text-brandDark font-bold text-base flex items-center justify-center gap-2.5 transition-all cursor-pointer">
+                            <i class="fa-solid fa-motorcycle text-lg"></i>
+                            <span>توصيل</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- حقل اسم العميل -->
+                <div>
+                    <label for="customerName" class="block text-sm font-bold text-brandDark mb-1.5">
+                        الاسم <span class="text-brandRed">*</span>
+                    </label>
+                    <input type="text" 
+                           id="customerName" 
+                           placeholder="اكتب اسمك الكريم هنا..." 
+                           class="w-full px-4 py-3 rounded-xl border-2 border-brandDark/15 bg-white text-brandDark focus:outline-none focus:border-brandPink transition-colors font-medium">
+                </div>
+
+                <!-- حقل العنوان / الموقع (يظهر تلقائياً عند اختيار توصيل) -->
+                <div id="addressContainer" class="hidden animate-fade-in">
+                    <label for="customerAddress" class="block text-sm font-bold text-brandDark mb-1.5">
+                        العنوان أو الموقع <span class="text-brandDark/60 font-normal text-xs">(للتوصيل)</span>
+                    </label>
+                    <input type="text" 
+                           id="customerAddress" 
+                           placeholder="الحي، الشارع، رقم المبنى أو رابط الموقع..." 
+                           class="w-full px-4 py-3 rounded-xl border-2 border-brandPink/40 bg-white text-brandDark focus:outline-none focus:border-brandPink transition-colors font-medium">
+                </div>
+
+                <!-- حقل الملاحظات -->
+                <div>
+                    <label for="customerNotes" class="block text-sm font-bold text-brandDark mb-1.5">
+                        ملاحظات إضافية <span class="text-brandDark/60 font-normal text-xs">(اختياري)</span>
+                    </label>
+                    <textarea id="customerNotes" 
+                              rows="3" 
+                              placeholder="مثال: بدون بصل، صوص زيادة، وقت الاستلام المفضل..." 
+                              class="w-full px-4 py-3 rounded-xl border-2 border-brandDark/15 bg-white text-brandDark focus:outline-none focus:border-brandPink transition-colors font-medium resize-none"></textarea>
+                </div>
+            </div>
+        </section>
+
+        <!-- تذييل بسيط -->
+        <footer class="text-center text-brandDark/80 text-sm font-semibold py-4">
+            جميع الحقوق محفوظة &copy; مطعم <span class="font-black">VERY EASY</span>
+        </footer>
+    </main>
+
+    <!-- الشريط السفلي الثابت (خلفية صفراء مع إطار علوي أحمر ونصوص داكنة) -->
+    <div class="fixed bottom-0 left-0 right-0 z-50 bg-brandYellow border-t-4 border-brandRed shadow-[0_-4px_20px_rgba(0,0,0,0.18)]">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex flex-col">
+                <div class="flex items-center gap-2 text-brandDark font-bold text-sm sm:text-base">
+                    <span class="inline-flex items-center justify-center bg-brandRed text-white text-xs font-black px-2 py-0.5 rounded-full" id="totalItemsCount">0</span>
+                    <span>الأصناف المختارة</span>
+                </div>
+                <div class="text-brandDark font-black text-lg sm:text-xl leading-tight mt-0.5">
+                    الإجمالي: <span id="totalPrice">0.00</span> <span class="text-sm font-bold">ريال</span>
+                </div>
+            </div>
+
+            <button type="button" 
+                    onclick="sendToWhatsApp()" 
+                    class="bg-[#25D366] hover:bg-[#1ebe5d] active:scale-95 text-white font-extrabold px-5 sm:px-7 py-3 rounded-2xl shadow-lg flex items-center gap-2 transition-all cursor-pointer text-sm sm:text-base">
+                <i class="fa-brands fa-whatsapp text-xl sm:text-2xl"></i>
+                <span id="sendBtnText">إرسال الطلب عبر واتساب</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- رسالة تنبيه مخصصة (بديلة لـ alert) -->
+    <div id="toastModal" class="fixed top-20 left-1/2 -translate-x-1/2 z-[100] hidden max-w-sm w-[90%]">
+        <div class="bg-brandDark text-white px-5 py-3.5 rounded-2xl shadow-2xl border-2 border-brandPink flex items-center gap-3">
+            <i class="fa-solid fa-circle-exclamation text-brandYellow text-xl shrink-0"></i>
+            <span id="toastMessage" class="text-sm font-bold leading-snug"></span>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        // عدّل رقم الواتساب هنا (بالصيغة الدولية بدون + أو أصفار في البداية)
+        // مثال للسعودية: '966500000000'
+        // ============================================================
+        const WHATSAPP_NUMBER = '966501883628';
+
+        // بيانات جميع الأقسام والأصناف والأسعار بالريال السعودي
+        const menuData = [
+            {
+                id: 'burgers',
+                title: 'برجر',
+                icon: 'fa-burger',
+                items: [
+                    { id: 'b1', name: 'سماش ايزي لحم', price: 9.50 },
+                    { id: 'b2', name: 'سماش ايزي دجاج', price: 9.50 },
+                    { id: 'b3', name: 'برجر كرسبي دجاج', price: 13.50 },
+                    { id: 'b4', name: 'برجر لغاويص لحم', price: 12.50 },
+                    { id: 'b5', name: 'برجر لغاويص دجاج', price: 12.50 },
+                ]
+            },
+            {
+                id: 'meals',
+                title: 'وجبة',
+                icon: 'fa-utensils',
+                items: [
+                    { id: 'm1', name: 'سماش ايزي لحم', price: 16.50 },
+                    { id: 'm2', name: 'سماش ايزي دجاج', price: 16.50 },
+                    { id: 'm3', name: 'برجر كرسبي دجاج', price: 19.50 },
+                    { id: 'm4', name: 'برجر لغاويص لحم', price: 18.50 },
+                    { id: 'm5', name: 'برجر لغاويص دجاج', price: 18.50 },
+                ]
+            },
+            {
+                id: 'meals4',
+                title: 'وجبة 4 أشخاص',
+                icon: 'fa-users',
+                items: [
+                    { id: 'm4_1', name: 'سماش ايزي لحم', price: 59.50 },
+                    { id: 'm4_2', name: 'سماش ايزي دجاج', price: 59.50 },
+                ]
+            },
+            {
+                id: 'meals6',
+                title: 'وجبة 6 أشخاص',
+                icon: 'fa-people-group',
+                items: [
+                    { id: 'm6_1', name: 'سماش ايزي لحم', price: 89.50 },
+                    { id: 'm6_2', name: 'سماش ايزي دجاج', price: 89.50 },
+                ]
+            },
+            {
+                id: 'broast',
+                title: 'بروست',
+                icon: 'fa-drumstick-bite',
+                items: [
+                    { id: 'br1', name: 'بروست حراق', price: 15.50 },
+                    { id: 'br2', name: 'بروست عادي', price: 15.50 },
+                ]
+            },
+            {
+                id: 'fries',
+                title: 'فرايز',
+                icon: 'fa-french-fries', // أيقونة بديلة إن لم تتوفر في النسخة المجانية
+                fallbackIcon: 'fa-bowl-food',
+                items: [
+                    { id: 'f1', name: 'تشيكن فرايز', price: 14.50 },
+                    { id: 'f2', name: 'ايزي فرايز ساده', price: 7.50 },
+                    { id: 'f3', name: 'ايزي فرايز جبن', price: 9.50 },
+                ]
+            },
+            {
+                id: 'drinks',
+                title: 'مشروبات',
+                icon: 'fa-glass-water',
+                items: [
+                    { id: 'd1', name: 'مشروبات غازية', price: 2.00 },
+                    { id: 'd2', name: 'ماء', price: 1.00 },
+                ]
+            },
+            {
+                id: 'addons',
+                title: 'الإضافات',
+                icon: 'fa-circle-plus',
+                items: [
+                    { id: 'a1', name: 'شريحة لحم', price: 4.50 },
+                    { id: 'a2', name: 'جبن', price: 2.00 },
+                    { id: 'a3', name: 'صوص برجر', price: 2.00 },
+                    { id: 'a4', name: 'صوص ثوم', price: 1.00 },
+                    { id: 'a5', name: 'بصل مكرمل', price: 2.00 },
+                    { id: 'a6', name: 'خبز', price: 1.00 },
+                ]
+            }
+        ];
+
+        // حالة السلة (كمية كل صنف)
+        const cart = {};
+        // نوع الطلب الافتراضي
+        let selectedOrderType = 'حجز الطلب (استلام من الفرع)';
+        let toastTimeout = null;
+
+        // دالة لإظهار رسالة تنبيه أنيقة
+        function showToast(message) {
+            const modal = document.getElementById('toastModal');
+            const msgEl = document.getElementById('toastMessage');
+            msgEl.textContent = message;
+            modal.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                modal.classList.add('hidden');
+            }, 3500);
+        }
+
+        // دالة تغيير نوع الطلب وإظهار/إخفاء حقل العنوان
+        function setOrderType(type) {
+            selectedOrderType = type;
+            const pickupBtn = document.getElementById('typePickup');
+            const deliveryBtn = document.getElementById('typeDelivery');
+            const addressContainer = document.getElementById('addressContainer');
+
+            if (type === 'توصيل') {
+                deliveryBtn.classList.add('active');
+                pickupBtn.classList.remove('active');
+                addressContainer.classList.remove('hidden');
+            } else {
+                pickupBtn.classList.add('active');
+                deliveryBtn.classList.remove('active');
+                addressContainer.classList.add('hidden');
+            }
+        }
+
+        // بناء شريط التنقل السريع وأقسام المنيو
+        function renderMenu() {
+            const quickNav = document.getElementById('quickNav');
+            const menuContainer = document.getElementById('menuContainer');
+
+            quickNav.innerHTML = '';
+            menuContainer.innerHTML = '';
+
+            menuData.forEach(section => {
+                const iconClass = section.fallbackIcon || section.icon;
+
+                // إضافة زر القسم في شريط التنقل السريع
+                const navLink = document.createElement('a');
+                navLink.href = `#section-${section.id}`;
+                navLink.className = 'shrink-0 bg-white/15 hover:bg-brandYellow hover:text-brandDark text-white font-bold text-sm px-4 py-1.5 rounded-full transition-colors flex items-center gap-1.5';
+                navLink.innerHTML = `<i class="fa-solid ${iconClass} text-xs"></i><span>${section.title}</span>`;
+                quickNav.appendChild(navLink);
+
+                // بناء القسم
+                const sectionEl = document.createElement('section');
+                sectionEl.id = `section-${section.id}`;
+                sectionEl.className = 'scroll-mt-16';
+
+                const itemsHtml = section.items.map(item => `
+                    <div id="card-${item.id}" class="item-card bg-brandCream rounded-2xl p-4 border-2 border-brandDark/10 shadow-md flex items-center justify-between gap-3">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="text-base sm:text-lg font-extrabold text-brandDark leading-snug">${item.name}</h3>
+                            <p class="text-brandPink font-black text-base mt-1">
+                                ${item.price.toFixed(2)} <span class="text-xs font-bold text-brandDark/70">ريال</span>
+                            </p>
+                        </div>
+
+                        <div class="flex items-center gap-2 bg-white rounded-xl p-1.5 border border-brandDark/10 shadow-inner shrink-0">
+                            <button type="button" 
+                                    onclick="updateQuantity('${item.id}', -1)" 
+                                    aria-label="تقليل الكمية"
+                                    class="w-9 h-9 rounded-lg bg-brandDark/5 hover:bg-brandRed hover:text-white text-brandDark font-black text-lg flex items-center justify-center transition-colors cursor-pointer">
+                                <i class="fa-solid fa-minus text-xs"></i>
+                            </button>
+                            <span id="qty-${item.id}" class="w-7 text-center font-black text-base text-brandDark select-none">0</span>
+                            <button type="button" 
+                                    onclick="updateQuantity('${item.id}', 1)" 
+                                    aria-label="زيادة الكمية"
+                                    class="w-9 h-9 rounded-lg bg-brandPink hover:bg-brandPink/90 text-white font-black text-lg flex items-center justify-center transition-colors shadow-sm cursor-pointer">
+                                <i class="fa-solid fa-plus text-xs"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+                sectionEl.innerHTML = `
+                    <div class="bg-brandRed text-white px-5 py-3 rounded-2xl shadow-md mb-4 flex items-center gap-2.5">
+                        <i class="fa-solid ${iconClass} text-xl text-brandYellow"></i>
+                        <h2 class="text-xl font-extrabold">${section.title}</h2>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                        ${itemsHtml}
+                    </div>
+                `;
+
+                menuContainer.appendChild(sectionEl);
+            });
+
+            // زر سريع للانتقال لبيانات العميل
+            const infoLink = document.createElement('a');
+            infoLink.href = '#customer-info';
+            infoLink.className = 'shrink-0 bg-brandYellow text-brandDark hover:bg-white font-extrabold text-sm px-4 py-1.5 rounded-full transition-colors flex items-center gap-1.5 shadow-sm';
+            infoLink.innerHTML = `<i class="fa-solid fa-clipboard-check text-xs"></i><span>إتمام الطلب</span>`;
+            quickNav.appendChild(infoLink);
+        }
+
+        // تحديث كمية الصنف وتمييز البطاقة وحساب الإجمالي
+        function updateQuantity(itemId, change) {
+            const currentQty = cart[itemId] || 0;
+            const newQty = Math.max(0, currentQty + change);
+            cart[itemId] = newQty;
+
+            const qtyEl = document.getElementById(`qty-${itemId}`);
+            const cardEl = document.getElementById(`card-${itemId}`);
+
+            if (qtyEl) qtyEl.textContent = newQty;
+
+            if (cardEl) {
+                if (newQty > 0) {
+                    cardEl.classList.add('selected');
+                } else {
+                    cardEl.classList.remove('selected');
+                }
+            }
+
+            updateSummary();
+        }
+
+        // حساب إجمالي الأصناف والسعر في الشريط السفلي
+        function updateSummary() {
+            let totalCount = 0;
+            let totalPrice = 0;
+
+            menuData.forEach(section => {
+                section.items.forEach(item => {
+                    const qty = cart[item.id] || 0;
+                    if (qty > 0) {
+                        totalCount += qty;
+                        totalPrice += qty * item.price;
+                    }
+                });
+            });
+
+            document.getElementById('totalItemsCount').textContent = totalCount;
+            document.getElementById('totalPrice').textContent = totalPrice.toFixed(2);
+        }
+
+        // تجهيز وإرسال الطلب عبر واتساب
+        function sendToWhatsApp() {
+            const selectedItems = [];
+            let totalPrice = 0;
+
+            menuData.forEach(section => {
+                section.items.forEach(item => {
+                    const qty = cart[item.id] || 0;
+                    if (qty > 0) {
+                        const itemTotal = qty * item.price;
+                        totalPrice += itemTotal;
+                        selectedItems.push(`• ${section.title} - ${item.name} × ${qty} = ${itemTotal.toFixed(2)} ريال`);
+                    }
+                });
+            });
+
+            if (selectedItems.length === 0) {
+                showToast('الرجاء اختيار صنف واحد على الأقل من المنيو قبل إرسال الطلب.');
+                return;
+            }
+
+            const customerName = document.getElementById('customerName').value.trim();
+            const customerAddress = document.getElementById('customerAddress').value.trim();
+            const customerNotes = document.getElementById('customerNotes').value.trim();
+
+            if (!customerName) {
+                showToast('الرجاء كتابة الاسم لإتمام الطلب.');
+                document.getElementById('customerName').focus();
+                document.getElementById('customer-info').scrollIntoView({ behavior: 'smooth' });
+                return;
+            }
+
+            let message = `*طلب جديد - مطعم VERY EASY* 🍔\n`;
+            message += `━━━━━━━━━━━━━━━━\n`;
+            message += `*الاسم:* ${customerName}\n`;
+            message += `*نوع الطلب:* ${selectedOrderType}\n`;
+
+            if (selectedOrderType === 'توصيل' && customerAddress) {
+                message += `*العنوان / الموقع:* ${customerAddress}\n`;
+            }
+
+            message += `\n*الأصناف المطلوبة:*\n`;
+            message += selectedItems.join('\n') + '\n';
+            message += `━━━━━━━━━━━━━━━━\n`;
+            message += `*الإجمالي النهائي:* ${totalPrice.toFixed(2)} ريال\n`;
+
+            if (customerNotes) {
+                message += `\n*ملاحظات:* ${customerNotes}\n`;
+            }
+
+            const encodedMessage = encodeURIComponent(message);
+            const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodedMessage}`;
+            window.open(whatsappUrl, '_blank');
+        }
+
+        // تشغيل بناء المنيو عند تحميل الصفحة
+        window.addEventListener('DOMContentLoaded', renderMenu);
+    </script>
+</body>
+</html>
